@@ -189,7 +189,7 @@ export default function Navbar() {
               </Link>
 
               <Link
-                href={user ? "/wishlist" : `/login?redirect=${encodeURIComponent(pathname)}`}
+                href="/wishlist"
                 aria-label="Wishlist"
                 className="hover:text-[#C5A059] transition-colors relative p-2 cursor-pointer"
               >
@@ -201,7 +201,7 @@ export default function Navbar() {
                 )}
               </Link>
 
-              <Link href={user ? "/cart" : "/login"} aria-label="Cart" className="hover:text-[#C5A059] transition-colors relative p-2">
+              <Link href="/cart" aria-label="Cart" className="hover:text-[#C5A059] transition-colors relative p-2">
                 <ShoppingCart className="h-5 w-5" />
                 <span className="absolute top-0 right-0 bg-[#FFFDF6] text-[#064e3b] text-[8px] font-black h-3.5 w-3.5 rounded-full flex items-center justify-center border-2 border-[#064e3b]">
                   {cartCount}
@@ -230,7 +230,7 @@ export default function Navbar() {
                 <Search className="h-5 w-5" />
               </button>
               <Link
-                href={user ? "/wishlist" : `/login?redirect=${encodeURIComponent(pathname)}`}
+                href="/wishlist"
                 aria-label="Wishlist"
                 className="text-white hover:text-[#C5A059] transition-colors relative p-1 sm:p-2 cursor-pointer"
               >
@@ -242,7 +242,7 @@ export default function Navbar() {
                 )}
               </Link>
 
-              <Link href={user ? "/cart" : "/login"} aria-label="Cart" className="text-white hover:text-[#C5A059] transition-colors relative p-1 sm:p-2">
+              <Link href="/cart" aria-label="Cart" className="text-white hover:text-[#C5A059] transition-colors relative p-1 sm:p-2">
                 <ShoppingCart className="h-5 w-5" />
                 <span className="absolute top-0 right-0 bg-[#FFFDF6] text-[#064e3b] text-[9px] font-black h-4 w-4 rounded-full flex items-center justify-center border-2 border-[#064e3b]">
                   {cartCount}

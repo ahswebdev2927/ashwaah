@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Heart, Trash2, ShoppingBag, X, Check, ArrowRight, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useWishlistStore } from "@/store/useWishlistStore";
@@ -63,14 +62,11 @@ const getColorHex = (colorName: string) => {
 };
 
 export default function WishlistPage() {
-  const router = useRouter();
-  
   // Zustand Stores
   const wishlistItems = useWishlistStore((state) => state.items);
   const fetchWishlist = useWishlistStore((state) => state.fetchWishlist);
   const removeItem = useWishlistStore((state) => state.removeItem);
   const isAuthenticated = useWishlistStore((state) => state.isAuthenticated);
-  const isLoaded = useWishlistStore((state) => state.isLoaded);
   const addItemToCart = useCartStore((state) => state.addItem);
 
   // Component States
@@ -95,13 +91,6 @@ export default function WishlistPage() {
     };
     checkAuthAndFetch();
   }, [fetchWishlist]);
-
-  // Redirect to login if user is not authenticated after store is loaded
-  useEffect(() => {
-    if (isLoaded && !isAuthenticated) {
-      router.push(`/login?redirect=${encodeURIComponent("/wishlist")}`);
-    }
-  }, [isLoaded, isAuthenticated, router]);
 
   // Fetch product variations when "Move to Bag" is clicked
   const handleOpenMoveModal = async (item: { productId: number; name: string; imageUrl: string; price: number }) => {
@@ -201,12 +190,46 @@ export default function WishlistPage() {
   };
 
   // Loading Screen
-  if (loadingAuth || !isLoaded) {
+  if (loadingAuth) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-[#F5EBE0]">
         <div className="flex flex-col items-center space-y-4">
           <Loader2 className="w-12 h-12 animate-spin text-[#064e3b]" />
           <p className="text-xs font-black uppercase tracking-widest text-[#064e3b]/60">Loading Wishlist...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Unauthenticated Prompt
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center bg-[#F5EBE0] px-4 py-16">
+        <div className="text-center py-16 px-8 bg-[#FFFDF6] rounded-[2.5rem] border border-brand/5 shadow-sm max-w-md w-full">
+          <div className="w-20 h-20 mx-auto bg-brand/5 rounded-full flex items-center justify-center mb-6">
+            <Heart className="text-[#064e3b]/60" size={34} />
+          </div>
+          <h1 className="text-2xl md:text-3xl font-playfair font-bold text-brand mb-3">
+            Login / Sign Up to View Wishlist
+          </h1>
+          <p className="text-sm text-[#1B3022]/60 mb-8 leading-relaxed">
+            Please log in or sign up to view your saved favorites and move them to your bag anytime.
+          </p>
+          <div className="flex flex-col gap-3">
+            <Link
+              href={`/login?redirect=${encodeURIComponent("/wishlist")}`}
+              className="w-full inline-flex items-center justify-center space-x-2 bg-[#064e3b] text-white px-8 py-4 rounded-2xl font-bold tracking-widest uppercase text-xs hover:bg-[#32451B] transition-all shadow-lg active:scale-95"
+            >
+              <span>Login / Sign Up</span>
+              <ArrowRight size={14} />
+            </Link>
+            <Link
+              href="/"
+              className="w-full inline-flex items-center justify-center text-brand/60 hover:text-brand py-2 text-xs font-bold uppercase tracking-widest transition-colors"
+            >
+              Explore Collections
+            </Link>
+          </div>
         </div>
       </div>
     );

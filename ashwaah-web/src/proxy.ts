@@ -84,14 +84,11 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // 3. Protect Product and Cart Routes 
-  if ((pathname.startsWith("/product/") || pathname.startsWith("/cart")) && !userSession) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
+  // 3. Product pages are public, and cart/wishlist handle unauthenticated state in-page.
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/login", "/admin/:path*", "/product/:path*", "/cart/:path*"],
+  matcher: ["/login", "/admin/:path*"],
 };

@@ -123,5 +123,5 @@ export const useWishlistStore = create<WishlistStore>((set, get) => ({
     }
   },
 
-  clearWishlist: () => set({ items: [], isLoaded: false, isAuthenticated: false }),
+  clearWishlist: () => set({ items: [], isLoaded: true, isAuthenticated: false }),
 }));

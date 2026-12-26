@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const { adminAuth } = await import("@/db/firebase-admin");
 
     const body = await request.json();
-    const { phone: rawPhone, idToken } = body;
+    const { phone: rawPhone, idToken, skipAdminSession } = body;
 
     let phone = rawPhone;
     let verifiedToken = idToken;
@@ -91,7 +91,9 @@ export async function POST(request: Request) {
       }
     }
 
-    const cookieName = isUserAdmin ? "admin_session" : "auth_session";
+    // Keep admin OTP protection intact when user-side login temporarily skips OTP
+    const grantAdminSession = isUserAdmin && !(skipAdminSession && !idToken);
+    const cookieName = grantAdminSession ? "admin_session" : "auth_session";
     const response = NextResponse.json({ 
       success: true, 
       isNewUser, 

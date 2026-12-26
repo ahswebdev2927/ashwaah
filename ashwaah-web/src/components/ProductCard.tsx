@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
+import { Heart, Share2, Check } from 'lucide-react';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import { usePathname } from 'next/navigation';
 import HoverImageCarousel from './HoverImageCarousel';
 import { getProductUrl } from '@/utils/product';
+import { shareProduct } from '@/utils/share';
 
 interface Product {
   id: string;
@@ -34,6 +36,7 @@ export default function ProductCard({ product }: { product: Product }) {
     : 0;
 
   const pathname = usePathname();
+  const [copied, setCopied] = useState(false);
   const isWishlisted = useWishlistStore((state) => state.items.some((item) => item.productId === Number(product.id)));
   const addItem = useWishlistStore((state) => state.addItem);
   const removeItem = useWishlistStore((state) => state.removeItem);
@@ -52,6 +55,22 @@ export default function ProductCard({ product }: { product: Product }) {
       await removeItem(Number(product.id));
     } else {
       await addItem(Number(product.id));
+    }
+  };
+
+  const handleShareClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const result = await shareProduct({
+      productId: product.id,
+      name: product.name,
+      path: getProductUrl(product),
+    });
+
+    if (result === "copied") {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -81,14 +100,29 @@ export default function ProductCard({ product }: { product: Product }) {
           <h3 className="text-xs md:text-sm font-black tracking-widest text-[#1B3022] uppercase line-clamp-1 flex-grow">
             {product.name}
           </h3>
-          <button
-            type="button"
-            onClick={handleWishlistClick}
-            className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 p-1 rounded-full hover:bg-black/5 transition-all duration-300 flex-shrink-0 cursor-pointer"
-            aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
-          >
-            <Heart size={14} className={isWishlisted ? "fill-red-500 text-red-500" : "text-[#1B3022]/60"} />
-          </button>
+          <div className="flex items-center gap-0.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={handleShareClick}
+              className={`${copied ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100"} p-1 rounded-full hover:bg-black/5 transition-all duration-300 flex-shrink-0 cursor-pointer`}
+              aria-label={copied ? "Link copied" : "Share product"}
+              title={copied ? "Link copied!" : "Share product"}
+            >
+              {copied ? (
+                <Check size={14} className="text-brand-accent" />
+              ) : (
+                <Share2 size={14} className="text-[#1B3022]/60" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleWishlistClick}
+              className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 p-1 rounded-full hover:bg-black/5 transition-all duration-300 flex-shrink-0 cursor-pointer"
+              aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
+            >
+              <Heart size={14} className={isWishlisted ? "fill-red-500 text-red-500" : "text-[#1B3022]/60"} />
+            </button>
+          </div>
         </div>
         <p className="text-[10px] md:text-xs text-[#1B3022]/60 font-inter line-clamp-1 mb-1.5">
           {product.description || "Designer piece"}

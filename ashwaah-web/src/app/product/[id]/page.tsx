@@ -5,7 +5,7 @@ import { Sparkles, ArrowLeft, ShoppingBag, Check, X, Heart, Share2 } from "lucid
 import Link from "next/link";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import RefineDrawer from "@/components/RefineDrawer";
 import { getProductImageUrls, parseProductId, createProductSlug } from "@/utils/product";
 
@@ -89,12 +89,26 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
 
   const addItem = useCartStore((state) => state.addItem);
 
+  const router = useRouter();
   const pathname = usePathname();
   const currentProductId = product?.id ?? numericId ?? Number(id);
   const isWishlisted = useWishlistStore((state) => state.items.some((item) => item.productId === currentProductId));
   const addItemToWishlist = useWishlistStore((state) => state.addItem);
   const removeItemFromWishlist = useWishlistStore((state) => state.removeItem);
   const isAuthenticated = useWishlistStore((state) => state.isAuthenticated);
+
+  const ensureAuthenticated = async () => {
+    if (isAuthenticated) return true;
+    try {
+      const res = await fetch("/api/auth/session", { cache: "no-store" });
+      const data = await res.json();
+      if (data.authenticated) return true;
+    } catch {
+      // Fall through to login redirect
+    }
+    window.location.href = `/login?redirect=${encodeURIComponent(pathname)}`;
+    return false;
+  };
 
   // Parse specifications
   const parsedSpecs = useMemo(() => {
@@ -116,8 +130,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
   }, [parsedSpecs]);
 
   const handleWishlistClick = async () => {
-    if (!isAuthenticated) {
-      window.location.href = `/login?redirect=${encodeURIComponent(pathname)}`;
+    if (!(await ensureAuthenticated())) {
       return;
     }
 
@@ -277,7 +290,11 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
 
   const enabledMeasurementsList = JSON.parse(product.enabledMeasurements || "[]") as string[];
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
+    if (!(await ensureAuthenticated())) {
+      return;
+    }
+
     if (!selectedColor) {
       setToast("Please select a color first");
       return;
@@ -319,15 +336,38 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
     }, 3000);
   };
 
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      if (document.referrer) {
+        try {
+          if (new URL(document.referrer).origin !== window.location.origin) {
+            router.push("/");
+            return;
+          }
+        } catch {
+          router.push("/");
+          return;
+        }
+      }
+      router.back();
+      return;
+    }
+    router.push("/");
+  };
+
   return (
     <div className="min-h-screen bg-brand-light text-brand font-sans selection:bg-brand-accent/30">
       <main className="max-w-7xl mx-auto px-6 md:px-12 pt-6 pb-16">
-        <Link href="/" className="inline-flex items-center space-x-3 text-brand/60 hover:text-brand-accent transition-all mb-6 text-xs font-bold uppercase tracking-widest group">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="inline-flex items-center space-x-3 text-brand/60 hover:text-brand-accent transition-all mb-6 text-xs font-bold uppercase tracking-widest group cursor-pointer"
+        >
           <div className="p-2 rounded-full bg-white shadow-sm border border-brand/5 group-hover:border-brand-accent/30 transition-all">
             <ArrowLeft size={14} />
           </div>
-          <span>Back to Collections</span>
-        </Link>
+          <span>Back</span>
+        </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left: Image Gallery (6 cols - reduced from 7) */}

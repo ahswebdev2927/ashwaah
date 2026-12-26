@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { auth } from "@/db/firebase";
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
 
+// Temporary toggle: set to `true` to re-enable OTP verification for user login.
+// Admin login (/admin/login) is unaffected and still requires OTP.
+const USER_OTP_ENABLED = false;
+
 export default function Login() {
   const router = useRouter();
   const [step, setStep] = useState<"phone" | "otp" | "profile">("phone");
@@ -40,12 +44,54 @@ export default function Login() {
     if (error) setError("");
   };
 
+  const completeLogin = async (idToken: string | null, options?: { skipAdminSession?: boolean }) => {
+    // Proactively set the session cookie client-side to prevent Playwright race conditions
+    // where page.goto('/') is called immediately after login.
+    const cookieValue = idToken || phone;
+    document.cookie = `auth_session=${cookieValue}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+
+    // Sync session credentials with the backend
+    const res = await fetch("/api/auth/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone,
+        idToken,
+        ...(options?.skipAdminSession ? { skipAdminSession: true } : {}),
+      }),
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      throw new Error(data.error || "Login failed");
+    }
+
+    if (data.isNewUser) {
+      setStep("profile");
+    } else {
+      const redirect = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("redirect") || "/") : "/";
+      window.location.href = redirect;
+    }
+  };
+
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     if (phone.length !== 10) return;
     
     setLoading(true);
     setError("");
+
+    if (!USER_OTP_ENABLED) {
+      try {
+        await completeLogin(null, { skipAdminSession: true });
+      } catch (err: any) {
+        console.error("Login error:", err);
+        setError(err.message || "Failed to login. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     
     const isFirebaseEnabled = !!process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY !== "mock";
     
@@ -93,29 +139,7 @@ export default function Login() {
         idToken = await result.user.getIdToken();
       }
 
-      // Proactively set the session cookie client-side to prevent Playwright race conditions
-      // where page.goto('/') is called immediately after clicking Verify.
-      const cookieValue = idToken || phone;
-      document.cookie = `auth_session=${cookieValue}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
-
-      // Sync session credentials with the backend
-      const res = await fetch("/api/auth/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, idToken }),
-      });
-      const data = await res.json();
-      
-      if (!data.success) {
-        throw new Error(data.error || "Verification failed");
-      }
-      
-      if (data.isNewUser) {
-        setStep("profile");
-      } else {
-        const redirect = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("redirect") || "/") : "/";
-        window.location.href = redirect;
-      }
+      await completeLogin(idToken);
     } catch (err: any) {
       console.error("Verification error:", err);
       setError(err.message || "Invalid OTP. Please try again.");

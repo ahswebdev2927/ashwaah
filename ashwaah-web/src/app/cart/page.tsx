@@ -10,6 +10,8 @@ import { useRouter } from "next/navigation";
 export default function CartPage() {
   const { items, updateQuantity, removeItem, getTotalPrice, getTotalItems, clearCart, setQuantity, updateItemVariant } = useCartStore();
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [productDetailsMap, setProductDetailsMap] = useState<Record<number, { variations: any[] }>>({});
   const [loadingDetails, setLoadingDetails] = useState(true);
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
@@ -172,9 +174,31 @@ export default function CartPage() {
     setTempQty(item.quantity);
   };
 
-  // Handle hydration to avoid mismatch with SSR
+  // Handle hydration and auth check to avoid mismatch with SSR
   useEffect(() => {
     setIsHydrated(true);
+    let cancelled = false;
+    async function checkAuth() {
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        const data = await res.json();
+        if (!cancelled) {
+          setIsAuthenticated(!!data.authenticated);
+        }
+      } catch {
+        if (!cancelled) {
+          setIsAuthenticated(false);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsAuthChecked(true);
+        }
+      }
+    }
+    checkAuth();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const serializedProductIds = JSON.stringify(Array.from(new Set(items.map(item => item.productId))).sort());
@@ -210,10 +234,43 @@ export default function CartPage() {
     fetchAllProductDetails();
   }, [serializedProductIds]);
 
-  if (!isHydrated) {
+  if (!isHydrated || !isAuthChecked) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-[#C5A059] animate-spin" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
+        <div className="text-center py-16 px-8 bg-[#FFFDF6] rounded-[2.5rem] border border-brand/5 shadow-sm max-w-md w-full">
+          <div className="w-20 h-20 mx-auto bg-brand/5 rounded-full flex items-center justify-center mb-6">
+            <ShoppingBag className="text-[#064e3b]/60" size={34} />
+          </div>
+          <h1 className="text-2xl md:text-3xl font-playfair font-bold text-brand mb-3">
+            Login / Sign Up to View Cart
+          </h1>
+          <p className="text-sm text-brand/60 mb-8 leading-relaxed">
+            Please log in or sign up to view items in your cart, apply offers, and proceed to checkout.
+          </p>
+          <div className="flex flex-col gap-3">
+            <Link
+              href={`/login?redirect=${encodeURIComponent("/cart")}`}
+              className="w-full inline-flex items-center justify-center space-x-2 bg-[#064e3b] text-white px-8 py-4 rounded-2xl font-bold tracking-widest uppercase text-xs hover:bg-[#32451B] transition-all shadow-lg active:scale-95"
+            >
+              <span>Login / Sign Up</span>
+              <ArrowRight size={14} />
+            </Link>
+            <Link
+              href="/"
+              className="w-full inline-flex items-center justify-center text-brand/60 hover:text-brand py-2 text-xs font-bold uppercase tracking-widest transition-colors"
+            >
+              Continue Shopping
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
