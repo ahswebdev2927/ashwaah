@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, use, useMemo } from "react";
-import { Sparkles, ArrowLeft, ShoppingBag, Check, X, Heart, Share2 } from "lucide-react";
+import { Sparkles, ArrowLeft, ShoppingBag, Check, X, Heart, Share2, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
@@ -72,6 +72,17 @@ const getColorHex = (colorName: string) => {
   return COLOR_MAP[lower] || (colorName.startsWith("#") ? colorName : "#CCCCCC");
 };
 
+const SIZE_GUIDE_IMAGES = {
+  men: [
+    { src: "/images/guides/male.jpg", alt: "Men's Size Guide" },
+    { src: "/images/guides/size_chart_men.png", alt: "Men's Size Chart" },
+  ],
+  women: [
+    { src: "/images/guides/female.jpg", alt: "Women's Size Guide" },
+    { src: "/images/guides/size_chart_women.jpeg", alt: "Women's Size Chart" },
+  ],
+};
+
 export default function ProductPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const numericId = parseProductId(id);
@@ -86,6 +97,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState("");
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const [guideSlideIndex, setGuideSlideIndex] = useState(0);
 
   const addItem = useCartStore((state) => state.addItem);
 
@@ -487,7 +499,10 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                     2. Select Size <span className="text-brand/30">—</span> <span className="text-brand-accent">{selectedSize || "None"}</span>
                   </span>
                   <button
-                    onClick={() => setIsSizeGuideOpen(true)}
+                    onClick={() => {
+                      setGuideSlideIndex(0);
+                      setIsSizeGuideOpen(true);
+                    }}
                     className="text-[10px] text-brand/40 hover:text-brand-accent font-bold uppercase tracking-widest transition-colors underline underline-offset-4"
                   >
                     Fit Guide
@@ -685,7 +700,12 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
       </main>
 
       {/* Size Guide Modal */}
-      {isSizeGuideOpen && (
+      {isSizeGuideOpen && (() => {
+        const activeGuideImages = product.gender === "men" ? SIZE_GUIDE_IMAGES.men : SIZE_GUIDE_IMAGES.women;
+        const currentGuideSlide = guideSlideIndex % activeGuideImages.length;
+        const activeGuideImage = activeGuideImages[currentGuideSlide];
+
+        return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-brand/60 backdrop-blur-md" onClick={() => setIsSizeGuideOpen(false)} />
           <div className="relative bg-white w-full max-w-2xl max-h-[90vh] rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col">
@@ -703,13 +723,19 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
               <div className="flex justify-center mb-8 bg-brand/5 p-2 rounded-2xl">
                 <button
                   className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${product.gender === 'men' ? 'bg-brand text-white shadow-lg' : 'text-brand/40 hover:text-brand'}`}
-                  onClick={() => setProduct(p => p ? { ...p, gender: 'men' } : null)}
+                  onClick={() => {
+                    setProduct(p => p ? { ...p, gender: 'men' } : null);
+                    setGuideSlideIndex(0);
+                  }}
                 >
                   Men's Guide
                 </button>
                 <button
                   className={`flex-1 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${product.gender === 'women' ? 'bg-brand text-white shadow-lg' : 'text-brand/40 hover:text-brand'}`}
-                  onClick={() => setProduct(p => p ? { ...p, gender: 'women' } : null)}
+                  onClick={() => {
+                    setProduct(p => p ? { ...p, gender: 'women' } : null);
+                    setGuideSlideIndex(0);
+                  }}
                 >
                   Women's Guide
                 </button>
@@ -717,13 +743,43 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
 
               <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden border border-brand/5 bg-white">
                 <img
-                  src={product.gender === 'men' ? "/images/guides/male.jpg" : "/images/guides/female.jpg"}
-                  alt={`${product.gender} Size Guide`}
+                  src={activeGuideImage.src}
+                  alt={activeGuideImage.alt}
                   className="w-full h-full object-contain"
                   onError={(e) => {
                     e.currentTarget.src = "https://placehold.co/600x800/f5f0e8/1b3022?text=Size+Guide+Image+Not+Found";
                   }}
                 />
+
+                {activeGuideImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGuideSlideIndex(
+                          (prev) => (prev - 1 + activeGuideImages.length) % activeGuideImages.length
+                        )
+                      }
+                      aria-label="Previous size guide image"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-brand border border-brand/10 shadow-md flex items-center justify-center transition-all cursor-pointer"
+                    >
+                      <ChevronLeft size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGuideSlideIndex((prev) => (prev + 1) % activeGuideImages.length)
+                      }
+                      aria-label="Next size guide image"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-brand border border-brand/10 shadow-md flex items-center justify-center transition-all cursor-pointer"
+                    >
+                      <ChevronRight size={20} />
+                    </button>
+                    <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-brand/80 text-white text-[10px] font-bold tracking-wider">
+                      {currentGuideSlide + 1} / {activeGuideImages.length}
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="mt-8 space-y-4">
@@ -754,7 +810,8 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
