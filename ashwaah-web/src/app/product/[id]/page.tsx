@@ -302,11 +302,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
 
   const enabledMeasurementsList = JSON.parse(product.enabledMeasurements || "[]") as string[];
 
-  const handleAddToCart = async () => {
-    if (!(await ensureAuthenticated())) {
-      return;
-    }
-
+  const handleAddToCart = () => {
     if (!selectedColor) {
       setToast("Please select a color first");
       return;

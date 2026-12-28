@@ -88,10 +88,7 @@ export default function Navbar() {
           fetchWishlist();
         } else {
           setUser(null);
-          // If the user is logged out, ensure the cart and wishlist are empty
-          if (cartItems.length > 0) {
-            clearCart();
-          }
+          // Keep guest cart items intact; only clear wishlist when logged out
           clearWishlist();
         }
       } catch (error) {
