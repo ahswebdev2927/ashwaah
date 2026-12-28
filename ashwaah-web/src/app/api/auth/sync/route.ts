@@ -34,9 +34,9 @@ export async function POST(request: Request) {
         // Normalize the verified phone number by stripping country code (+91)
         phone = firebasePhone.replace(/^\+91/, "").replace(/\D/g, "");
 
-        // Create a Firebase Session Cookie using the verified ID token
-        // Session duration: 5 days (in milliseconds)
-        const expiresIn = 1000 * 60 * 60 * 24 * 5;
+        // Keep admin Firebase session cookies at 5 days; user cookies get Firebase's 14-day max.
+        const sessionDays = isAdminPhone(phone) ? 5 : 14;
+        const expiresIn = 1000 * 60 * 60 * 24 * sessionDays;
         verifiedToken = await adminAuth.createSessionCookie(idToken, { expiresIn });
       } catch (err: any) {
         console.error("Firebase ID Token verification failed during sync:", err.message);
@@ -100,8 +100,13 @@ export async function POST(request: Request) {
       message: isNewUser ? "Welcome! Please tell us your name." : "Welcome back!" 
     });
 
-    // Set maxAge matching the 5 days session cookie duration (or 30 days for mock phone token)
-    const maxAge = idToken ? 60 * 60 * 24 * 5 : 60 * 60 * 24 * 30;
+    // Keep user sessions persistent across browser restarts until explicit logout:
+    // 14 days max for Firebase session cookies, 400 days (browser cap) for non-OTP user sessions.
+    // Admin session stays at 5 days when verified via Firebase.
+    const USER_PERSISTENT_MAX_AGE = 60 * 60 * 24 * 400;
+    const maxAge = grantAdminSession
+      ? (idToken ? 60 * 60 * 24 * 5 : 60 * 60 * 24 * 30)
+      : (idToken ? 60 * 60 * 24 * 14 : USER_PERSISTENT_MAX_AGE);
 
     response.cookies.set(cookieName, verifiedToken, { 
       httpOnly: true,

@@ -48,7 +48,8 @@ export default function Login() {
     // Proactively set the session cookie client-side to prevent Playwright race conditions
     // where page.goto('/') is called immediately after login.
     const cookieValue = idToken || phone;
-    document.cookie = `auth_session=${cookieValue}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+    const maxAge = idToken ? 60 * 60 * 24 * 14 : 60 * 60 * 24 * 400;
+    document.cookie = `auth_session=${cookieValue}; path=/; max-age=${maxAge}; SameSite=Lax${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 
     // Sync session credentials with the backend
     const res = await fetch("/api/auth/sync", {

@@ -27,13 +27,29 @@ export async function GET() {
       return response;
     }
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       authenticated: true, 
       user: {
         phoneNumber: user.phoneNumber,
         fullName: user.fullName,
       } 
     });
+
+    // Sliding renewal for non-OTP persistent user sessions so users stay logged in
+    // across browser closes/reopens until they explicitly sign out.
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get("auth_session")?.value;
+    if (rawToken && /^\d{10}$/.test(rawToken)) {
+      response.cookies.set("auth_session", rawToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 24 * 400,
+        path: "/",
+      });
+    }
+
+    return response;
   } catch (error) {
     console.error("Session fetch error:", error);
     return NextResponse.json({ authenticated: false }, { status: 500 });
